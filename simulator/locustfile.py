@@ -16,7 +16,7 @@ with open("corpus.jsonl", "r", encoding="utf-8") as f:
 
 class RequestSimulator(HttpUser):
   host = ENDPOINT
-  wait_time = poisson(3)
+  wait_time = poisson(2)
 
   @task
   def send_inference(self):
@@ -26,7 +26,7 @@ class RequestSimulator(HttpUser):
 class StageLoadShape(LoadTestShape):
   stages = [
      {"duration": 120, "users": 10, "spawn_rate": 5},
-     {"duration": 480, "users": 300, "spawn_rate": 50},
+     {"duration": 480, "users": 100, "spawn_rate": 50},
      {"duration": 1200, "users": 10, "spawn_rate": 10}
   ]
 

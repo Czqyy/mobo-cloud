@@ -34,7 +34,7 @@ variable "asg_min_size" {
 variable "asg_max_size" {
   type        = number
   description = "Maximum number of worker instances"
-  default     = 3
+  default     = 1
 }
 
 variable "instance_warmup" {
@@ -52,5 +52,5 @@ variable "deregistration_delay" {
 variable "target_cpu" {
   type        = number
   description = "Target CPU utilisation rate"
-  default     = 30
+  default     = 50
 }
