@@ -25,9 +25,9 @@ class RequestSimulator(HttpUser):
 
 class StageLoadShape(LoadTestShape):
   stages = [
-     {"duration": 120, "users": 10, "spawn_rate": 5},
-     {"duration": 480, "users": 100, "spawn_rate": 50},
-     {"duration": 1200, "users": 10, "spawn_rate": 10}
+     {"duration": 120, "users": 10, "spawn_rate": 2},
+     {"duration": 240, "users": 100, "spawn_rate": 10},
+     {"duration": 600, "users": 10, "spawn_rate": 2}
   ]
 
   def tick(self):
