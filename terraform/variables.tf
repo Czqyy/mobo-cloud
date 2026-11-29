@@ -46,7 +46,7 @@ variable "instance_warmup" {
 variable "deregistration_delay" {
   type        = number
   description = "Draining interval(s) for requests to complete before deregistering target"
-  default     = 30
+  default     = 15
 }
 
 variable "target_cpu" {

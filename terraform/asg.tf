@@ -77,7 +77,7 @@ resource "aws_cloudwatch_metric_alarm" "cpu_high" {
   alarm_name          = "inference-fleet-cpu-high"
   comparison_operator = "GreaterThanOrEqualToThreshold"
   evaluation_periods  = 3
-  datapoints_to_alarm = 3
+  datapoints_to_alarm = 2
   metric_name         = "CPUUtilization"
   namespace           = "AWS/EC2"
   period              = 60
@@ -96,7 +96,7 @@ resource "aws_cloudwatch_metric_alarm" "cpu_low" {
   alarm_name          = "inference-fleet-cpu-low"
   comparison_operator = "LessThanThreshold"
   evaluation_periods  = 3
-  datapoints_to_alarm = 3
+  datapoints_to_alarm = 2
   metric_name         = "CPUUtilization"
   namespace           = "AWS/EC2"
   period              = 60
