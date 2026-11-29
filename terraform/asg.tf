@@ -17,6 +17,11 @@ resource "aws_launch_template" "worker" {
   key_name      = var.worker_ssh_key_name
 
   vpc_security_group_ids = [aws_security_group.worker_sg.id]
+
+  # Enable detailed monitoring for 1-min metrics
+  monitoring {
+    enabled = true
+  }
 }
 
 # ASG
@@ -39,17 +44,69 @@ resource "aws_autoscaling_group" "fleet" {
   }
 }
 
-# CPU Target Tracking Autoscaling Policy
-resource "aws_autoscaling_policy" "cpu_target" {
-  name                      = "cpu-target-tracking"
+# CPU step scaling policies
+resource "aws_autoscaling_policy" "cpu_scale_out" {
+  name                      = "cpu-scale-out"
   autoscaling_group_name    = aws_autoscaling_group.fleet.name
-  policy_type               = "TargetTrackingScaling"
+  policy_type               = "StepScaling"
+  adjustment_type           = "ChangeInCapacity"
+  metric_aggregation_type   = "Average"
   estimated_instance_warmup = var.instance_warmup
 
-  target_tracking_configuration {
-    predefined_metric_specification {
-      predefined_metric_type = "ASGAverageCPUUtilization"
-    }
-    target_value = var.target_cpu
+  step_adjustment {
+    metric_interval_lower_bound = 0
+    scaling_adjustment          = 1
   }
+}
+
+resource "aws_autoscaling_policy" "cpu_scale_in" {
+  name                      = "cpu-scale-in"
+  autoscaling_group_name    = aws_autoscaling_group.fleet.name
+  policy_type               = "StepScaling"
+  adjustment_type           = "ChangeInCapacity"
+  metric_aggregation_type   = "Average"
+  estimated_instance_warmup = var.instance_warmup
+
+  step_adjustment {
+    metric_interval_upper_bound = 0
+    scaling_adjustment          = -1
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "cpu_high" {
+  alarm_name          = "inference-fleet-cpu-high"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 3
+  datapoints_to_alarm = 3
+  metric_name         = "CPUUtilization"
+  namespace           = "AWS/EC2"
+  period              = 60
+  statistic           = "Average"
+  threshold           = var.target_cpu
+  unit                = "Percent"
+
+  dimensions = {
+    AutoScalingGroupName = aws_autoscaling_group.fleet.name
+  }
+
+  alarm_actions = [aws_autoscaling_policy.cpu_scale_out.arn]
+}
+
+resource "aws_cloudwatch_metric_alarm" "cpu_low" {
+  alarm_name          = "inference-fleet-cpu-low"
+  comparison_operator = "LessThanThreshold"
+  evaluation_periods  = 3
+  datapoints_to_alarm = 3
+  metric_name         = "CPUUtilization"
+  namespace           = "AWS/EC2"
+  period              = 60
+  statistic           = "Average"
+  threshold           = max(var.target_cpu - 5, 0) # Margin to avoid flapping
+  unit                = "Percent"
+
+  dimensions = {
+    AutoScalingGroupName = aws_autoscaling_group.fleet.name
+  }
+
+  alarm_actions = [aws_autoscaling_policy.cpu_scale_in.arn]
 }
