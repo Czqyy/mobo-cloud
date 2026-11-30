@@ -43,6 +43,9 @@ def check_health():
     )
 
     print(f'Response Code: {r.status_code}')
-    print(f'Response Payload: {r.json()}')
 
+    if r.status_code != '200':
+        return r
+
+    print(f'Response Payload: {r.json()}')
     return r.json()

@@ -42,6 +42,10 @@ resource "aws_autoscaling_group" "fleet" {
   lifecycle {
     ignore_changes = [desired_capacity]
   }
+
+  # For monitoring live number of instances
+  enabled_metrics = ["GroupTotalInstances"]
+  metrics_granularity = "1Minute"
 }
 
 # CPU step scaling policies
