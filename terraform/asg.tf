@@ -44,7 +44,7 @@ resource "aws_autoscaling_group" "fleet" {
   }
 
   # For monitoring live number of instances
-  enabled_metrics = ["GroupTotalInstances"]
+  enabled_metrics     = ["GroupTotalInstances"]
   metrics_granularity = "1Minute"
 }
 
