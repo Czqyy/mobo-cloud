@@ -1,7 +1,7 @@
 import os
 from locust import HttpUser, LoadTestShape, task, poisson
 from dotenv import load_dotenv
-import math
+from pathlib import Path
 import random
 import json
 
@@ -11,7 +11,8 @@ random.seed(42)
 
 ENDPOINT = f'http://{os.getenv('BASE_IP')}'
 
-with open("corpus.jsonl", "r", encoding="utf-8") as f:
+corpus_path = Path(__file__).parent / "corpus.jsonl"
+with corpus_path.open("r", encoding="utf-8") as f:
    PAYLOADS = [json.loads(line) for line in f if line.strip()]
 
 class RequestSimulator(HttpUser):
@@ -26,8 +27,8 @@ class RequestSimulator(HttpUser):
 class StageLoadShape(LoadTestShape):
   stages = [
      {"duration": 60, "users": 5, "spawn_rate": 5},
-     {"duration": 400, "users": 100, "spawn_rate": 5},
-     {"duration": 720, "users": 5, "spawn_rate": 5}
+    #  {"duration": 400, "users": 100, "spawn_rate": 5},
+    #  {"duration": 720, "users": 5, "spawn_rate": 5}
   ]
 
   def tick(self):
