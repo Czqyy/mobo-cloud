@@ -7,3 +7,8 @@ output "asg_name" {
   description = "ASG identifier"
   value       = aws_autoscaling_group.fleet.name
 }
+
+output "instance" {
+  description = "Instance type"
+  value       = var.instance_type
+}

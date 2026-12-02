@@ -91,26 +91,26 @@ class AWSClient:
     """
     Returns hourly rate of given EC2 instance.
     """
-    return 0.0522
-    product = self.price_client.get_products(
+    response = self.price_client.get_products(
       ServiceCode="AmazonEC2",
       Filters=[
         {"Type": "TERM_MATCH", "Field": "instanceType", "Value": instance},
-        {"Type": "TERM_MATCH", "Field": "regionCode", "Value": self.region}
+        {"Type": "TERM_MATCH", "Field": "regionCode", "Value": self.region},
+        {"Type": "TERM_MATCH", "Field": "operatingSystem", "Value": "Linux"},
+        {"Type": "TERM_MATCH", "Field": "tenancy", "Value": "Shared"},
+        {"Type": "TERM_MATCH", "Field": "preInstalledSw", "Value": "NA"},
+        {"Type": "TERM_MATCH", "Field": "capacitystatus", "Value": "Used"},
       ]
     )
 
-    for product_str in product["PriceList"]:
+    for product_str in response["PriceList"]:
       product = json.loads(product_str)
-      print(product)
+      on_demand = product.get("terms", {}).get("OnDemand", {})
 
+      for term in on_demand.values():
+        for dimension in term.get("priceDimensions", {}).values():
+          price = float(dimension["pricePerUnit"]["USD"])
+          if price > 0:
+            return price
 
-
-# asg_id = "inference-fleet-20261104223436357600000002"
-# instance = "t3.large"
-# region = "eu-west-2"
-
-# client = AWSClient(region)
-
-# start = datetime(year=2026, month=12, day=1, hour=8, minute=50)
-# end = datetime(year=2026, month=12, day=1, hour=8, minute=54)
+    raise ValueError(f"No price found for {instance} in region {self.region}")
