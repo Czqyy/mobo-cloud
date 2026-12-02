@@ -30,7 +30,7 @@ resource "aws_lb_target_group" "inference_tg" {
     interval            = 10
     timeout             = 5
     healthy_threshold   = 2
-    unhealthy_threshold = 3
+    unhealthy_threshold = 6
   }
 }
 
