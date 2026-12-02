@@ -71,3 +71,9 @@ locust --headless
 locust --headless --csv=results/run --csv-full-history --html=results/report.html --loglevel INFO
 ```
 
+## Optimisation Loop
+```bash
+cd ./
+
+python optimiser.py
+```

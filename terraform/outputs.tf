@@ -12,3 +12,13 @@ output "instance" {
   description = "Instance type"
   value       = var.instance_type
 }
+
+output "asg_min_size" {
+  description = "Minimum number of instances"
+  value       = var.asg_min_size
+}
+
+output "asg_max_size" {
+  description = "Maximum number of instances"
+  value       = var.asg_max_size
+}
