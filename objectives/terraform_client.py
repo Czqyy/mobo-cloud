@@ -5,7 +5,7 @@ class TfClient:
   def __init__(self, tf_dir="terraform"):
     self.tf_dir = tf_dir
 
-  def apply(self, params: dict):
+  def apply(self, params={}):
     """
     Runs Terraform apply with provided parameters and returns outputs.
     `params` must contain key-value pair for terraform variables and values.
@@ -15,6 +15,7 @@ class TfClient:
     for var, value in params.items():
       cmd.append(f"-var={var}={value}")
 
+    print(f"Running Terraform apply with params: {params}")
     result = subprocess.run(
       cmd,
       cwd=self.tf_dir,
@@ -25,6 +26,7 @@ class TfClient:
     if result.returncode != 0:
       raise RuntimeError(f"Terraform apply failed: {result.stderr}")
 
+    print(f"Terraform apply complete.")
     return self.get_outputs()
 
   def get_outputs(self):

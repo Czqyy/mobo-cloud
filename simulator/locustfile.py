@@ -9,7 +9,7 @@ load_dotenv()
 
 random.seed(42)
 
-ENDPOINT = f'http://{os.getenv('BASE_IP')}'
+ENDPOINT = f"http://{os.getenv('BASE_IP')}"
 
 corpus_path = Path(__file__).parent / "corpus.jsonl"
 with corpus_path.open("r", encoding="utf-8") as f:
@@ -22,12 +22,13 @@ class RequestSimulator(HttpUser):
   @task
   def send_inference(self):
     payload = random.choice(PAYLOADS)
-    self.client.post('/classify', json=payload)
+    self.client.post("/classify", json=payload)
 
 class StageLoadShape(LoadTestShape):
   stages = [
-     {"duration": 60, "users": 5, "spawn_rate": 5},
-     {"duration": 400, "users": 100, "spawn_rate": 5},
+     {"duration": 10, "users": 10, "spawn_rate": 2},
+     {"duration": 100, "users": 20, "spawn_rate": 2},
+     {"duration": 500, "users": 30, "spawn_rate": 2},
      {"duration": 720, "users": 5, "spawn_rate": 5}
   ]
 

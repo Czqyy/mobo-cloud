@@ -22,3 +22,8 @@ output "asg_max_size" {
   description = "Maximum number of instances"
   value       = var.asg_max_size
 }
+
+output "region" {
+  description = "AWS service region"
+  value = var.aws_region
+}

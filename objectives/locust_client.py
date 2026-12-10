@@ -7,13 +7,15 @@ from simulator.locustfile import RequestSimulator, StageLoadShape
 
 
 class LocustClient:
-  def __init__(self):
-    setup_logging("INFO", None)
+  def __init__(self, endpoint: str, logging=False):
+    self.endpoint = endpoint
+    if logging: setup_logging("INFO", None)
 
   def run_load_benchmark(self):
     """
     Runs a load test benchmark and returns statistics from the test.
     """
+    RequestSimulator.host = self.endpoint
     env = Environment(
       user_classes=[RequestSimulator],
       shape_class=StageLoadShape()
