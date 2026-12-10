@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 import time
 import os
 import torch
+from pathlib import Path
 
 from objectives.locust_client import LocustClient
 from objectives.aws_client import AWSClient
@@ -26,7 +27,7 @@ def objective(
   for i in range(params_vec.shape[0]):
     # Apply Terraform with given parameters
     params = {
-      PARAMS[j]: val
+      PARAMS[j]: round(val.item(), 2)
       for j, val in enumerate(params_vec[i,:])
     }
 
@@ -36,7 +37,7 @@ def objective(
     min_size = tf_outputs["asg_min_size"] # Base number of instances for test to start and end at
 
     while aws_client.get_latest_asg_instance_count(asg_id) > min_size:
-        print("Waiting for instance count to scale down to 1 before starting trial...")
+        print(f"Waiting for instance count to scale down to {min_size} before starting trial...")
         time.sleep(60)
 
     start = datetime.now(tz=timezone.utc)
@@ -44,22 +45,21 @@ def objective(
     loadtest_res = locust_client.run_load_benchmark()
 
     while aws_client.get_latest_asg_instance_count(asg_id) > min_size:
-      print("Waiting for instance count to scale down to 1 before ending trial...")
+      print(f"Waiting for instance count to scale down to {min_size} before ending trial...")
       time.sleep(60)
 
     end = datetime.now(tz=timezone.utc)
-    print(f"Load test complete at {end}")
-
     cost = aws_client.compute_asg_cost(asg_id, instance, start, end)
     latency = loadtest_res['p99']
-
-    print(f"P99 latency: {latency}")
-    print(f"Total cost: {cost}")
-
     time_taken = end - start
-    print(f"Load test took {time_taken.total_seconds()}s")
+    print(
+       f"""Load test complete at {end}, took {time_taken.total_seconds()}s\n
+           P99 latency: {latency}\n
+           Total cost: {cost}
+        """
+    )
 
-    output = torch.Tensor([[latency, cost]])
+    output = torch.Tensor([[-latency, -cost]])
     outputs = torch.cat([outputs, output])
 
   return outputs
@@ -73,16 +73,20 @@ tf_outputs = tf_client.get_outputs()
 alb_dns = tf_outputs["alb_dns_name"]
 region = tf_outputs["region"]
 
-locust_client = LocustClient(f"http://{alb_dns}")
+log_path = Path(__file__).parent / "results/locust.log"
+locust_client = LocustClient(f"http://{alb_dns}", log_path)
 aws_client = AWSClient(region)
 
 # Parameter bounds
 bounds = torch.tensor([[10], [90]], **tkwargs)
 
-# Refernce point of objective (latency, cost)
-ref_point = torch.tensor([10, 10], **tkwargs)
+# Reference point of objective (latency, cost)
+worst_latency = 3000.0
+worst_cost = 1.0
+ref_point = torch.tensor([-worst_latency, -worst_cost], **tkwargs)
 
 n_init = 3
+print(f"Taking initial {n_init} random samples...")
 train_x = bounds[0] + (bounds[1] - bounds[0]) * torch.rand(n_init, 1, dtype=tkwargs["dtype"])
 train_y = objective(
    train_x,
@@ -103,4 +107,10 @@ train_x, train_y = mobo_loop(
    aws_client=aws_client,
    locust_client=locust_client
 )
-visualise_pareto(train_x, train_y, ref_point)
+visualise_pareto(
+   train_x,
+   train_y,
+   ref_point,
+   "Negative P99 Latency",
+   "Negative Total Cost"
+)

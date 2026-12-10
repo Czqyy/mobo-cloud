@@ -7,9 +7,9 @@ from simulator.locustfile import RequestSimulator, StageLoadShape
 
 
 class LocustClient:
-  def __init__(self, endpoint: str, logging=False):
+  def __init__(self, endpoint: str, log_path=None):
     self.endpoint = endpoint
-    if logging: setup_logging("INFO", None)
+    if log_path: setup_logging("INFO", log_path)
 
   def run_load_benchmark(self):
     """

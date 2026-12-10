@@ -60,7 +60,13 @@ def mobo_loop(
 
   return (train_x, train_y)
 
-def visualise_pareto(train_x: torch.Tensor, train_y: torch.Tensor, ref_point: torch.Tensor, obj1: str, obj2: str):
+def visualise_pareto(
+    train_x: torch.Tensor,
+    train_y: torch.Tensor,
+    ref_point: torch.Tensor,
+    f1: str,
+    f2: str
+):
   pareto_mask = is_non_dominated(train_y)
 
   pareto_x = train_x[pareto_mask]
@@ -79,7 +85,7 @@ def visualise_pareto(train_x: torch.Tensor, train_y: torch.Tensor, ref_point: to
   for i in range(len(pareto_y_sorted)):
     print(
       f"x = {pareto_x_sorted[i, 0].item():.4f} -->"
-      f"f1 = {pareto_y_sorted[i, 0].item():.3f}, f2 = {pareto_y_sorted[i, 1].item():.3f}"
+      f"{f1} = {pareto_y_sorted[i, 0].item():.3f}, {f2} = {pareto_y_sorted[i, 1].item():.3f}"
     )
 
   # Visualizing trade-off & parameter Space
@@ -126,8 +132,8 @@ def visualise_pareto(train_x: torch.Tensor, train_y: torch.Tensor, ref_point: to
   )
 
   ax.set_title("Objective Space: Constructed Pareto Frontier", fontweight="bold")
-  ax.set_xlabel(f"Objective 1 {obj1} [Maximise]", fontsize=11)
-  ax.set_ylabel(f"Objective 2 {obj2} [Maximise]", fontsize=11)
+  ax.set_xlabel(f"Objective 1 {f1} [Maximise]", fontsize=11)
+  ax.set_ylabel(f"Objective 2 {f2} [Maximise]", fontsize=11)
   ax.grid(True, linestyle=":", alpha=0.6)
   ax.legend()
 
