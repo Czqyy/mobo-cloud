@@ -75,5 +75,6 @@ locust --headless --csv=results/run --csv-full-history --html=results/report.htm
 ```bash
 cd ./
 
-python optimiser.py
+# Run with caffeinate (Mac) to prevent System from sleeping while trials runs
+caffeinate -i -s python optimiser.py
 ```
