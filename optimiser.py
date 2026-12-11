@@ -42,7 +42,8 @@ def objective(
 
     start = datetime.now(tz=timezone.utc)
     print(f"Load test starting at {start}")
-    loadtest_res = locust_client.run_load_benchmark()
+    run_id = start.strftime("%Y%m%d_%H%M%S")
+    loadtest_res = locust_client.run_load_benchmark(run_id)
 
     while aws_client.get_latest_asg_instance_count(asg_id) > min_size:
       print(f"Waiting for instance count to scale down to {min_size} before ending trial...")
@@ -73,8 +74,9 @@ tf_outputs = tf_client.get_outputs()
 alb_dns = tf_outputs["alb_dns_name"]
 region = tf_outputs["region"]
 
-log_path = Path(__file__).parent / "results/locust.log"
-locust_client = LocustClient(f"http://{alb_dns}", log_path)
+results_dir = Path(__file__).parent / "results"
+log_path = results_dir / "locust.log"
+locust_client = LocustClient(f"http://{alb_dns}", log_path, results_dir)
 aws_client = AWSClient(region)
 
 # Parameter bounds

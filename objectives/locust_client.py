@@ -1,17 +1,22 @@
+from datetime import datetime
+from pathlib import Path
+
 import gevent
 from locust.env import Environment
-from locust.stats import stats_printer
+from locust.stats import StatsCSVFileWriter, stats_history, stats_printer
 from locust.log import setup_logging
+from locust.web import get_html_report
 
 from simulator.locustfile import RequestSimulator, StageLoadShape
 
-
 class LocustClient:
-  def __init__(self, endpoint: str, log_path=None):
+  def __init__(self, endpoint: str, log_path=None, results_dir=None):
     self.endpoint = endpoint
-    if log_path: setup_logging("INFO", log_path)
+    self.results_dir = Path(results_dir) if results_dir else Path("results")
+    self.results_dir.mkdir(parents=True, exist_ok=True)
+    setup_logging("INFO", str(log_path) if log_path else None)
 
-  def run_load_benchmark(self):
+  def run_load_benchmark(self, run_id: str):
     """
     Runs a load test benchmark and returns statistics from the test.
     """
@@ -21,8 +26,18 @@ class LocustClient:
       shape_class=StageLoadShape()
     )
 
+    run_results_path = self.results_dir / run_id
+    run_results_path.mkdir(exist_ok=True)
+    csv_writer = StatsCSVFileWriter(
+      env,
+      [0.25, 0.5, 0.75, 0.95, 0.99],
+      str(run_results_path / "run"),
+      full_history=True
+    )
+
     runner = env.create_local_runner()
-    logger = gevent.spawn(stats_printer(env.stats))
+    logger = gevent.spawn(stats_history, env.runner)
+    csv_logger = gevent.spawn(csv_writer)
 
     try:
       runner.start_shape()
@@ -33,8 +48,13 @@ class LocustClient:
       print("Stopping Locust...")
       raise
     finally:
-      logger.kill()
+      csv_logger.kill()
+      csv_writer.close_files()
 
+      report_path = run_results_path / f"report_{run_id}.html"
+      report_path.write_text(get_html_report(env), encoding="utf-8")
+
+      logger.kill()
       runner.quit()
       runner.greenlet.join()
 

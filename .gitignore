@@ -12,3 +12,4 @@
 
 *.jsonl
 simulator/results/
+results/
