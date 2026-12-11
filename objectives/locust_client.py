@@ -3,7 +3,7 @@ from pathlib import Path
 
 import gevent
 from locust.env import Environment
-from locust.stats import StatsCSVFileWriter, stats_history, stats_printer
+from locust.stats import StatsCSVFileWriter, stats_history
 from locust.log import setup_logging
 from locust.web import get_html_report
 

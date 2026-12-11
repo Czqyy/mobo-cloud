@@ -1,5 +1,5 @@
 import os
-from locust import HttpUser, LoadTestShape, task, poisson
+from locust import FastHttpUser, LoadTestShape, task, poisson
 from dotenv import load_dotenv
 from pathlib import Path
 import random
@@ -16,7 +16,7 @@ corpus_path = Path(__file__).parent / "corpus.jsonl"
 with corpus_path.open("r", encoding="utf-8") as f:
    PAYLOADS = [json.loads(line) for line in f if line.strip()]
 
-class RequestSimulator(HttpUser):
+class RequestSimulator(FastHttpUser):
   host = ENDPOINT
   wait_time = poisson(2)
 
