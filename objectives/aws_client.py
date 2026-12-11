@@ -11,8 +11,7 @@ class AWSClient:
   
   def compute_asg_cost(self, asg_id: str, instance: str, start: datetime, end: datetime) -> float:
     """
-    Compute total ASG running costs within time interval `start` and `end` (UTC)
-    based on instance type.
+    Compute total ASG running costs within time interval `start` and `end` based on instance type.
     """
     total_uptime = self.get_ec2_total_uptime(asg_id, start, end)
     hourly_rate = self.get_ec2_hourly_rate(instance)
@@ -47,14 +46,17 @@ class AWSClient:
     Returns a list of datapoints representing average instance count per `timeframe` seconds.
     List is sorted in ascending order of timestamp.
     """
+    start_utc = start.astimezone(timezone.utc)
+    end_utc = end.astimezone(timezone.utc)
+
     metrics = self.cloudwatch_client.get_metric_statistics(
       Namespace="AWS/AutoScaling",
       MetricName="GroupTotalInstances",
       Dimensions=[
         {"Name": "AutoScalingGroupName", "Value": asg_id},
       ],
-      StartTime=start,
-      EndTime=end,
+      StartTime=start_utc,
+      EndTime=end_utc,
       Period=timeframe,
       Statistics=["Average"]
     )

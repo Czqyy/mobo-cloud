@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 import time
 import os
 import torch
@@ -40,7 +40,7 @@ def objective(
         print(f"Waiting for instance count to scale down to {min_size} before starting trial...")
         time.sleep(60)
 
-    start = datetime.now(tz=timezone.utc)
+    start = datetime.now()
     print(f"Load test starting at {start}")
     run_id = start.strftime("%Y%m%d_%H%M%S")
     loadtest_res = locust_client.run_load_benchmark(run_id)
@@ -49,7 +49,7 @@ def objective(
       print(f"Waiting for instance count to scale down to {min_size} before ending trial...")
       time.sleep(60)
 
-    end = datetime.now(tz=timezone.utc)
+    end = datetime.now()
     cost = aws_client.compute_asg_cost(asg_id, instance, start, end)
     latency = loadtest_res['p99']
     time_taken = end - start
