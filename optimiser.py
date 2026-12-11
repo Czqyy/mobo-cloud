@@ -65,6 +65,8 @@ def objective(
 
   return outputs
 
+start = datetime.now()
+print(f"\n--- Starting MOBO ---")
 
 # Clients setup
 tf_client = TfClient()
@@ -109,6 +111,18 @@ train_x, train_y = mobo_loop(
    aws_client=aws_client,
    locust_client=locust_client
 )
+
+end = datetime.now()
+total_seconds = int((end - start).total_seconds())
+hours, rem = divmod(total_seconds, 3600)
+minutes, seconds = divmod(rem, 60)
+
+print(
+   f"""
+   \n--- MOBO Complete ---\n
+   Total time taken: {hours}h{minutes}min{seconds}s 
+   """)
+
 visualise_pareto(
    train_x,
    train_y,

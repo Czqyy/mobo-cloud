@@ -32,7 +32,7 @@ def mobo_loop(
     model = SingleTaskGP(
       train_x,
       train_y,
-      input_transform=Normalize(d=x_dim),
+      input_transform=Normalize(d=x_dim, bounds=bounds),
       outcome_transform=Standardize(m=y_dim)
     )
     mll = ExactMarginalLogLikelihood(model.likelihood, model)
@@ -79,7 +79,6 @@ def visualise_pareto(
   pareto_x_sorted = pareto_x[sorted_indices]
   pareto_y_sorted = pareto_y[sorted_indices]
 
-  print("\n--- MOBO Finished ---")
   print(f"Total Evaluations: {len(train_x)}")
   print(f"Found {len(pareto_y_sorted)} Pareto-optimal points:")
   for i in range(len(pareto_y_sorted)):
@@ -131,7 +130,7 @@ def visualise_pareto(
     label="Reference Point",
   )
 
-  ax.set_title("Objective Space: Constructed Pareto Frontier", fontweight="bold")
+  ax.set_title("Pareto Frontier over Objective Space", fontweight="bold")
   ax.set_xlabel(f"Objective 1 {f1} [Maximise]", fontsize=11)
   ax.set_ylabel(f"Objective 2 {f2} [Maximise]", fontsize=11)
   ax.grid(True, linestyle=":", alpha=0.6)
