@@ -42,7 +42,7 @@ def objective(
 
     start = datetime.now()
     print(f"Load test starting at {start}")
-    loadtest_res = locust_client.run_load_benchmark(start)
+    loadtest_res = locust_client.run_load_benchmark(start, params)
 
     while aws_client.get_latest_asg_instance_count(asg_id) > min_size:
       print(f"Waiting for instance count to scale down to {min_size} before ending trial...")

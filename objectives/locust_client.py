@@ -1,5 +1,6 @@
 from datetime import datetime
 from pathlib import Path
+import json
 
 import gevent
 from locust.env import Environment
@@ -16,21 +17,26 @@ class LocustClient:
     self.results_dir.mkdir(parents=True, exist_ok=True)
     setup_logging("INFO", str(log_path) if log_path else None)
 
-  def run_load_benchmark(self, start: datetime):
+  def run_load_benchmark(self, start: datetime, run_params={}):
     """
     Runs a load test benchmark and returns statistics from the test.
     """
+    date_str = start.date().strftime("%Y%m%d")
+    time_str = start.time().strftime("%H%M%S")
+
+    run_results_path = self.results_dir / date_str / time_str
+    run_results_path.mkdir(parents=True, exist_ok=True)
+    
+    params_file = run_results_path / "params.json"
+    with params_file.open("w") as f:
+      json.dump(run_params, f)
+
     RequestSimulator.host = self.endpoint
     env = Environment(
       user_classes=[RequestSimulator],
       shape_class=StageLoadShape()
     )
 
-    date_str = start.date().strftime("%Y%m%d")
-    time_str = start.time().strftime("%H%M%S")
-
-    run_results_path = self.results_dir / date_str / time_str
-    run_results_path.mkdir(parents=True, exist_ok=True)
     csv_writer = StatsCSVFileWriter(
       env,
       [0.25, 0.5, 0.75, 0.95, 0.99],
@@ -54,7 +60,7 @@ class LocustClient:
       csv_logger.kill()
       csv_writer.close_files()
 
-      report_path = run_results_path / f"report_{time_str}.html"
+      report_path = run_results_path / f"report.html"
       report_path.write_text(get_html_report(env), encoding="utf-8")
 
       logger.kill()
