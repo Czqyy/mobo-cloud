@@ -10,7 +10,6 @@ load_dotenv()
 random.seed(42)
 
 ENDPOINT = f"http://{os.getenv('BASE_IP')}"
-REQUEST_TIMEOUT_S = 10.0
 
 corpus_path = Path(__file__).parent / "corpus.jsonl"
 with corpus_path.open("r", encoding="utf-8") as f:
@@ -19,18 +18,19 @@ with corpus_path.open("r", encoding="utf-8") as f:
 class RequestSimulator(FastHttpUser):
   host = ENDPOINT
   wait_time = poisson(2)
+  network_timeout = 5.0
 
   @task
   def send_inference(self):
     payload = random.choice(PAYLOADS)
-    self.client.post("/classify", json=payload, timeout=REQUEST_TIMEOUT_S)
+    self.client.post("/classify", json=payload)
 
 class StageLoadShape(LoadTestShape):
   stages = [
      {"duration": 30, "users": 10, "spawn_rate": 2},
      {"duration": 120, "users": 20, "spawn_rate": 2},
      {"duration": 500, "users": 30, "spawn_rate": 2},
-    #  {"duration": 720, "users": 5, "spawn_rate": 5}
+     {"duration": 720, "users": 5, "spawn_rate": 5}
   ]
 
   def tick(self):
