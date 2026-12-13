@@ -41,7 +41,7 @@ class AWSClient:
 
     return int(datapoint[0]["Average"])
 
-  def get_asg_instance_metric(self, asg_id: str, start: datetime, end: datetime, timeframe=60) -> list:
+  def get_asg_instance_metrics(self, asg_id: str, start: datetime, end: datetime, timeframe=60) -> list:
     """
     Returns a list of datapoints representing average instance count per `timeframe` seconds.
     List is sorted in ascending order of timestamp.
@@ -66,11 +66,32 @@ class AWSClient:
 
     return sorted(datapoints, key=lambda d: d["Timestamp"])
 
+  def get_asg_cpu_metrics(self, asg_id: str, start: datetime, end: datetime, timeframe=60):
+    start_utc = start.astimezone(timezone.utc)
+    end_utc = end.astimezone(timezone.utc)
+
+    metrics = self.cloudwatch_client.get_metric_statistics(
+      Namespace="AWS/EC2",
+      MetricName="CPUUtilization",
+      Dimensions=[
+        {"Name": "AutoScalingGroupName", "Value": asg_id},
+      ],
+      StartTime=start_utc,
+      EndTime=end_utc,
+      Period=timeframe,
+      Statistics=["Average"]
+    )
+
+    datapoints = metrics.get("Datapoints")
+    if not datapoints: return []
+
+    return sorted(datapoints, key=lambda d: d["Timestamp"])
+
   def get_ec2_total_uptime(self, asg_id: str, start: datetime, end: datetime, timeframe=60) -> float:
     """
     Returns total uptime in terms of `timeframe` (in seconds) of all ec2 instances in time interval.
     """
-    datapoints = self.get_asg_instance_metric(asg_id, start, end)
+    datapoints = self.get_asg_instance_metrics(asg_id, start, end)
     if not datapoints: return 0
 
     total_time = 0
