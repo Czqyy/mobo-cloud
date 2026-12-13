@@ -16,7 +16,7 @@ class LocustClient:
     self.results_dir.mkdir(parents=True, exist_ok=True)
     setup_logging("INFO", str(log_path) if log_path else None)
 
-  def run_load_benchmark(self, run_id: str):
+  def run_load_benchmark(self, start: datetime):
     """
     Runs a load test benchmark and returns statistics from the test.
     """
@@ -26,8 +26,11 @@ class LocustClient:
       shape_class=StageLoadShape()
     )
 
-    run_results_path = self.results_dir / run_id
-    run_results_path.mkdir(exist_ok=True)
+    date_str = start.date().strftime("%Y%m%d")
+    time_str = start.time().strftime("%H%M%S")
+
+    run_results_path = self.results_dir / date_str / time_str
+    run_results_path.mkdir(parents=True, exist_ok=True)
     csv_writer = StatsCSVFileWriter(
       env,
       [0.25, 0.5, 0.75, 0.95, 0.99],
@@ -51,7 +54,7 @@ class LocustClient:
       csv_logger.kill()
       csv_writer.close_files()
 
-      report_path = run_results_path / f"report_{run_id}.html"
+      report_path = run_results_path / f"report_{time_str}.html"
       report_path.write_text(get_html_report(env), encoding="utf-8")
 
       logger.kill()
