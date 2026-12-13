@@ -85,8 +85,8 @@ aws_client = AWSClient(region)
 bounds = torch.tensor([[10], [90]], **tkwargs)
 
 # Reference point of objective (latency, cost)
-worst_latency = 3000.0
-worst_cost = 1.0
+worst_latency = 1000.0
+worst_cost = 0.5
 ref_point = torch.tensor([-worst_latency, -worst_cost], **tkwargs)
 
 n_init = 3
