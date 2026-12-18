@@ -20,8 +20,17 @@ def objective(
       params_vec: torch.Tensor,
       tf_client: TfClient,
       aws_client: AWSClient,
-      locust_client: LocustClient
+      locust_client: LocustClient,
+      exp_dir: Path,
+      run_id_offset=1
 ):
+  """
+  Samples load test objective. Runs are based on `params_vec`.
+  Each load test is assigned a run id from offset `run_id_offset`.
+  """
+  trials_dir = exp_dir / "trials"
+  trials_dir.mkdir(exist_ok=True)
+
   outputs = torch.tensor([], **tkwargs)
 
   for i in range(params_vec.shape[0]):
@@ -41,8 +50,12 @@ def objective(
         time.sleep(60)
 
     start = datetime.now()
-    print(f"Load test starting at {start}")
-    loadtest_res = locust_client.run_load_benchmark(start, params)
+    print(f"Load test starting at {start.strftime("%Y-%m-%d_%H-%M")}")
+
+    run_id = run_id_offset + i
+    trial_dir = trials_dir / f"trial_{run_id:03d}"
+    trial_dir.mkdir()
+    loadtest_res = locust_client.run_load_benchmark(trial_dir, params)
 
     while aws_client.get_latest_asg_instance_count(asg_id) > min_size:
       print(f"Waiting for instance count to scale down to {min_size} before ending trial...")
@@ -50,7 +63,7 @@ def objective(
 
     end = datetime.now()
     cost = aws_client.compute_asg_cost(asg_id, instance, start, end)
-    latency = loadtest_res['p99']
+    latency = loadtest_res["p99"]
     time_taken = end - start
     print(
        f"""Load test complete at {end}, took {time_taken.total_seconds()}s\n
@@ -62,6 +75,7 @@ def objective(
     output = torch.Tensor([[-latency, -cost]])
     outputs = torch.cat([outputs, output])
 
+  #TODO Return x along with y
   return outputs
 
 start = datetime.now()
@@ -75,9 +89,11 @@ tf_outputs = tf_client.get_outputs()
 alb_dns = tf_outputs["alb_dns_name"]
 region = tf_outputs["region"]
 
-results_dir = Path(__file__).parent / "results"
-log_path = results_dir / "locust.log"
-locust_client = LocustClient(f"http://{alb_dns}", log_path, results_dir)
+exp_dir = Path(__file__).parent / "results" / f"exp_{start.strftime("%Y-%m-%d_%H-%M")}"
+exp_dir.mkdir(parents=True)
+
+log_path = exp_dir / "locust.log"
+locust_client = LocustClient(f"http://{alb_dns}", log_path)
 aws_client = AWSClient(region)
 
 # Parameter bounds
@@ -88,17 +104,22 @@ worst_latency = 1000.0
 worst_cost = 0.5
 ref_point = torch.tensor([-worst_latency, -worst_cost], **tkwargs)
 
-n_init = 3
-print(f"Taking initial {n_init} random samples...")
-train_x = bounds[0] + (bounds[1] - bounds[0]) * torch.rand(n_init, 1, dtype=tkwargs["dtype"])
+N_INIT = 3
+RUNS = 10
+trial_id = 1
+
+print(f"Taking initial {N_INIT} random samples...")
+train_x = bounds[0] + (bounds[1] - bounds[0]) * torch.rand(N_INIT, 1, dtype=tkwargs["dtype"])
 train_y = objective(
    train_x,
-   tf_client=tf_client,
-   aws_client=aws_client,
-   locust_client=locust_client
+   tf_client,
+   aws_client,
+   locust_client,
+   exp_dir,
+   trial_id
 )
+trial_id += N_INIT
 
-RUNS = 10
 train_x, train_y = mobo_loop(
    train_x,
    train_y,
@@ -108,7 +129,9 @@ train_x, train_y = mobo_loop(
    RUNS,
    tf_client=tf_client,
    aws_client=aws_client,
-   locust_client=locust_client
+   locust_client=locust_client,
+   exp_dir=exp_dir,
+   run_id_offset=trial_id
 )
 
 end = datetime.now()
@@ -122,10 +145,12 @@ print(
    Total time taken: {hours}h{minutes}min{seconds}s 
    """)
 
+# TODO Save sampled x's and y's
+
 visualise_pareto(
    train_x,
    train_y,
    ref_point,
-   "Negative P99 Latency",
-   "Negative Total Cost"
+   "Negative P99 Latency/ms",
+   "Negative Total Cost/$"
 )
