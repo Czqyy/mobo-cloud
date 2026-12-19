@@ -1,6 +1,7 @@
 import torch
 from botorch.models import SingleTaskGP
-from botorch.models.transforms import Normalize, Standardize
+from botorch.models.transforms.input import Normalize
+from botorch.models.transforms.outcome import Standardize
 from botorch.acquisition.multi_objective.logei import qLogExpectedHypervolumeImprovement
 from botorch.optim import optimize_acqf
 from botorch.utils.multi_objective.box_decompositions.non_dominated import FastNondominatedPartitioning
@@ -18,49 +19,70 @@ import matplotlib.pyplot as plt
 def mobo_loop(
   train_x: torch.Tensor,
   train_y: torch.Tensor,
-  bounds: torch.Tensor,
+  x_bound: torch.Tensor,
   ref_point: torch.Tensor,
   objective: Callable[[torch.Tensor], torch.Tensor],
+  y_transform: Callable[[torch.Tensor], torch.Tensor],
   run_id_offset,
   runs=10,
   **kwargs
 ) -> tuple[torch.Tensor, torch.Tensor]:
   """
-  Run MOBO loop, returning new x and y with additional samples
+  Run MOBO loop and return all x and y sampled.
+
+  Args:
+    train_x: Initial sampled x's.
+    train_y: Initial sampled y's.
+    x_bound: Domain of x.
+    ref_point: y reference point for hypervolume computation
+    objective: Objective function for sampling y given x
+    run_id_offset: ID offset applied to each run
+    y_transform: Domain transformation function for y
+    runs: Number of optimisation sampling runs
+
+  Returns:
+    A pair of sampled x and y tensors. 
   """
   x_dim = train_x.shape[-1]
   y_dim = train_y.shape[-1]
   run_id = run_id_offset
 
+  ref_point_transformed = y_transform(ref_point.unsqueeze(0)).squeeze(0)
+
   for _ in tqdm(range(runs)):
+    train_y_transformed = y_transform(train_y)
+
     model = SingleTaskGP(
       train_x,
-      train_y,
-      input_transform=Normalize(d=x_dim, bounds=bounds),
+      train_y_transformed,
+      input_transform=Normalize(d=x_dim, bounds=x_bound),
       outcome_transform=Standardize(m=y_dim)
     )
     mll = ExactMarginalLogLikelihood(model.likelihood, model)
     fit_gpytorch_mll(mll)
 
-    partitioning = FastNondominatedPartitioning(ref_point=ref_point, Y=train_y)
+    partitioning = FastNondominatedPartitioning(
+      ref_point=ref_point_transformed,
+      Y=train_y_transformed
+    )
 
     acq_func = qLogExpectedHypervolumeImprovement(
       model=model,
-      ref_point=ref_point,
+      ref_point=ref_point_transformed,
       partitioning=partitioning
     )
 
     candidates, _ = optimize_acqf(
       acq_function=acq_func,
-      bounds=bounds,
+      bounds=x_bound,
       q=1,
       num_restarts=5,
       raw_samples=100
     )
 
     new_x, new_y = objective(
-      candidates,
-      run_id_offset=run_id,
+      param_values=candidates,
+      trial_id_offset=run_id,
       **kwargs
     )
 
@@ -74,10 +96,11 @@ def visualise_pareto(
     train_x: torch.Tensor,
     train_y: torch.Tensor,
     ref_point: torch.Tensor,
+    y_transform: Callable[[torch.Tensor], torch.Tensor],
     f1: str,
     f2: str
 ):
-  pareto_mask = is_non_dominated(train_y)
+  pareto_mask = is_non_dominated(y_transform(train_y))
 
   pareto_x = train_x[pareto_mask]
   pareto_y = train_y[pareto_mask]

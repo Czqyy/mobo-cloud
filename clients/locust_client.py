@@ -25,7 +25,7 @@ class LocustClient:
     """
     params_file = results_dir / "params.json"
     with params_file.open("w") as f:
-      json.dump(run_params, f)
+      json.dump(run_params, f, indent=2)
 
     RequestSimulator.host = self.endpoint
     env = Environment(
