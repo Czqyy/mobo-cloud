@@ -7,7 +7,7 @@ from pathlib import Path
 from objectives.locust_client import LocustClient
 from objectives.aws_client import AWSClient
 from objectives.terraform_client import TfClient
-from mobo.helpers import mobo_loop, visualise_pareto
+from mobo.helpers import mobo_loop, visualise_pareto, save_samples, load_samples
 
 
 tkwargs = {"dtype": torch.double, "device": torch.device("cpu")}
@@ -49,12 +49,12 @@ def objective(
         print(f"Waiting for instance count to scale down to {min_size} before starting trial...")
         time.sleep(60)
 
-    start = datetime.now()
-    print(f"Load test starting at {start.strftime("%Y-%m-%d_%H-%M")}")
-
     run_id = run_id_offset + i
     trial_dir = trials_dir / f"trial_{run_id:03d}"
     trial_dir.mkdir()
+
+    start = datetime.now()
+    print(f"Load test starting at {start.strftime("%Y-%m-%d_%H-%M")}")
     loadtest_res = locust_client.run_load_benchmark(trial_dir, params)
 
     while aws_client.get_latest_asg_instance_count(asg_id) > min_size:
@@ -145,11 +145,14 @@ print(
    Total time taken: {hours}h{minutes}min{seconds}s 
    """)
 
-# TODO Save sampled x's and y's
+x_cols = PARAMS
+y_cols = ["neg_latency", "neg_cost"]
+samples_path = save_samples(train_x, train_y, x_cols, y_cols, exp_dir)
 
+saved_x, saved_y = load_samples(samples_path, x_cols, y_cols)
 visualise_pareto(
-   train_x,
-   train_y,
+   saved_x,
+   saved_y,
    ref_point,
    "Negative P99 Latency/ms",
    "Negative Total Cost/$"

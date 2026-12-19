@@ -10,6 +10,8 @@ from botorch.fit import fit_gpytorch_mll
 
 from collections.abc import Callable
 from tqdm import tqdm
+from pathlib import Path
+import pandas as pd
 
 import matplotlib.pyplot as plt
 
@@ -117,7 +119,7 @@ def visualise_pareto(
   ax.step(
     pareto_y_sorted[:, 0].numpy(),
     pareto_y_sorted[:, 1].numpy(),
-    where="post",
+    where="pre",
     color="crimson",
     alpha=0.3,
   )
@@ -138,3 +140,29 @@ def visualise_pareto(
 
   plt.tight_layout()
   plt.show()
+
+def save_samples(train_x: torch.Tensor, train_y: torch.Tensor, x_cols: list, y_cols: list, out_dir: Path):
+  """
+  Saves sampled points into samples.csv file under `out_dir` for reusability.
+  Returns saved file path.
+  """
+  x_df = pd.DataFrame(train_x.detach().cpu().numpy(), columns=x_cols)
+  y_df = pd.DataFrame(train_y.detach().cpu().numpy(), columns=y_cols)
+  joint_df = pd.concat([x_df, y_df], axis=1)
+  joint_df.index.name = "iteration"
+
+  out_dir.mkdir(parents=True, exist_ok=True)
+  csv_path = out_dir / "samples.csv"
+  joint_df.to_csv(csv_path, index=True)
+
+  return csv_path
+
+def load_samples(samples_path: Path, x_cols: list, y_cols: list):
+  """
+  Loads saved samples from `samples_path` as pair of x and y tensors.
+  """
+  df = pd.read_csv(samples_path)
+  train_x = torch.tensor(df[x_cols].values, dtype=torch.double)
+  train_y = torch.tensor(df[y_cols].values, dtype=torch.double)
+
+  return (train_x, train_y)
