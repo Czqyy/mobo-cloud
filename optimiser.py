@@ -1,6 +1,6 @@
 from datetime import datetime
 import time
-import os
+import json
 import torch
 from pathlib import Path
 
@@ -145,10 +145,23 @@ print(
    Total time taken: {hours}h{minutes}min{seconds}s 
    """)
 
+# Save results
 x_cols = PARAMS
 y_cols = ["neg_latency", "neg_cost"]
 samples_path = save_samples(train_x, train_y, x_cols, y_cols, exp_dir)
 
+exp_configs = {
+   "params": PARAMS,
+   "objectives": ["p99 latency", "total cost"],
+   "ref_point": ref_point.tolist(),
+   "initial_samples": N_INIT,
+   "mobo_samples": RUNS,
+}
+exp_config_path = exp_dir / "config.json"
+with exp_config_path.open() as f:
+   json.dump(exp_configs, f)
+
+# Plots
 saved_x, saved_y = load_samples(samples_path, x_cols, y_cols)
 visualise_pareto(
    saved_x,
