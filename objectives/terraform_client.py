@@ -15,7 +15,6 @@ class TfClient:
     for var, value in params.items():
       cmd.append(f"-var={var}={value}")
 
-    print(f"Running Terraform apply with params: {params}")
     result = subprocess.run(
       cmd,
       cwd=self.tf_dir,
@@ -26,7 +25,6 @@ class TfClient:
     if result.returncode != 0:
       raise RuntimeError(f"Terraform apply failed: {result.stderr}")
 
-    print(f"Terraform apply complete.")
     return self.get_outputs()
 
   def get_outputs(self):

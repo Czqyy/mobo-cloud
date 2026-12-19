@@ -21,6 +21,7 @@ def mobo_loop(
   bounds: torch.Tensor,
   ref_point: torch.Tensor,
   objective: Callable[[torch.Tensor], torch.Tensor],
+  run_id_offset,
   runs=10,
   **kwargs
 ) -> tuple[torch.Tensor, torch.Tensor]:
@@ -29,6 +30,7 @@ def mobo_loop(
   """
   x_dim = train_x.shape[-1]
   y_dim = train_y.shape[-1]
+  run_id = run_id_offset
 
   for _ in tqdm(range(runs)):
     model = SingleTaskGP(
@@ -56,9 +58,15 @@ def mobo_loop(
       raw_samples=100
     )
 
-    new_x, new_y = objective(candidates, **kwargs)
+    new_x, new_y = objective(
+      candidates,
+      run_id_offset=run_id,
+      **kwargs
+    )
+
     train_x = torch.cat([train_x, new_x])
     train_y = torch.cat([train_y, new_y])
+    run_id += candidates.shape[0]
 
   return train_x, train_y
 
