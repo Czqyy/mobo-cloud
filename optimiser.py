@@ -27,19 +27,30 @@ def objective(
   """
   Samples load test objective. Runs are based on `params_vec`.
   Each load test is assigned a run id from offset `run_id_offset`.
+
+  Returns a pair of x and y Tensors corresponding to load tests.
+  The x Tensor `params_vec` after rounding.
+  The y Tensor contains the objective metrics obtained after running the load test.
   """
   trials_dir = exp_dir / "trials"
-  trials_dir.mkdir(exist_ok=True)
+  trials_dir.mkdir(parents=True, exist_ok=True)
 
-  outputs = torch.tensor([], **tkwargs)
+  xs = torch.tensor([], **tkwargs)
+  ys = torch.tensor([], **tkwargs)
 
-  for i in range(params_vec.shape[0]):
+  # Round parameter values
+  rounded_params = torch.round(params_vec, decimals=2)
+
+  for i in range(rounded_params.shape[0]):
+    run_id = run_id_offset + i
+    trial_dir = trials_dir / f"trial_{run_id:03d}"
+    trial_dir.mkdir()
+
     # Apply Terraform with given parameters
     params = {
-      PARAMS[j]: round(val.item(), 2)
-      for j, val in enumerate(params_vec[i,:])
+      PARAMS[j]: val.item()
+      for j, val in enumerate(rounded_params[i,:])
     }
-
     tf_outputs = tf_client.apply(params)
     asg_id = tf_outputs["asg_name"]
     instance = tf_outputs["instance"]
@@ -48,10 +59,6 @@ def objective(
     while aws_client.get_latest_asg_instance_count(asg_id) > min_size:
         print(f"Waiting for instance count to scale down to {min_size} before starting trial...")
         time.sleep(60)
-
-    run_id = run_id_offset + i
-    trial_dir = trials_dir / f"trial_{run_id:03d}"
-    trial_dir.mkdir()
 
     start = datetime.now()
     print(f"Load test starting at {start.strftime("%Y-%m-%d_%H-%M")}")
@@ -62,6 +69,7 @@ def objective(
       time.sleep(60)
 
     end = datetime.now()
+
     cost = aws_client.compute_asg_cost(asg_id, instance, start, end)
     latency = loadtest_res["p99"]
     time_taken = end - start
@@ -72,11 +80,11 @@ def objective(
         """
     )
 
-    output = torch.Tensor([[-latency, -cost]])
-    outputs = torch.cat([outputs, output])
+    y = torch.Tensor([[-latency, -cost]])
+    ys = torch.cat([ys, y])
+    xs = torch.cat([xs, rounded_params[i:i+1, :]])
 
-  #TODO Return x along with y
-  return outputs
+  return xs, ys
 
 start = datetime.now()
 print(f"\n--- Starting MOBO ---")
@@ -110,7 +118,7 @@ trial_id = 1
 
 print(f"Taking initial {N_INIT} random samples...")
 train_x = bounds[0] + (bounds[1] - bounds[0]) * torch.rand(N_INIT, 1, dtype=tkwargs["dtype"])
-train_y = objective(
+train_x, train_y = objective(
    train_x,
    tf_client,
    aws_client,

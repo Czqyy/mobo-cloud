@@ -56,11 +56,11 @@ def mobo_loop(
       raw_samples=100
     )
 
-    new_y = objective(candidates, **kwargs)
-    train_x = torch.cat([train_x, candidates])
+    new_x, new_y = objective(candidates, **kwargs)
+    train_x = torch.cat([train_x, new_x])
     train_y = torch.cat([train_y, new_y])
 
-  return (train_x, train_y)
+  return train_x, train_y
 
 def visualise_pareto(
     train_x: torch.Tensor,
