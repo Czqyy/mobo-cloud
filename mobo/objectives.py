@@ -47,8 +47,9 @@ def objective(
   rounded_params = torch.round(param_values, decimals=2)
 
   for i in range(rounded_params.shape[0]):
-    run_id = trial_id_offset + i
-    trial_dir = trials_dir / f"trial_{run_id:03d}"
+    trial_id = trial_id_offset + i
+    tqdm.write(f"Beginning trial_{trial_id:.03d}.")
+    trial_dir = trials_dir / f"trial_{trial_id:03d}"
     trial_dir.mkdir()
 
     # Apply Terraform with given parameters
@@ -69,7 +70,7 @@ def objective(
         time.sleep(60)
 
     start = datetime.now()
-    tqdm.write(f"Load test starting at {start.strftime("%Y-%m-%d_%H-%M")}")
+    tqdm.write(f"Load test starting at {start.strftime("%H:%M:%S")}")
     loadtest_res = locust_client.run_load_benchmark(trial_dir, params)
 
     while aws_client.get_latest_asg_instance_count(asg_id) > min_size:
@@ -82,11 +83,10 @@ def objective(
     latency = loadtest_res["p99"]
     time_taken = end - start
     tqdm.write(
-       f"""Load test complete at {end}, took {time_taken.total_seconds()}s\n
-           P99 latency: {latency}\n
-           Total cost: {cost}
-        """
-    )
+f"""Load test complete at {end.strftime("%H:%M:%S")}, took {round(time_taken.total_seconds())}s
+    P99 latency: {latency}
+    Total cost: {cost}
+""")
 
     y = torch.Tensor([[latency, cost]])
     ys = torch.cat([ys, y])

@@ -23,7 +23,7 @@ def mobo_loop(
   ref_point: torch.Tensor,
   objective: Callable[[torch.Tensor], torch.Tensor],
   y_transform: Callable[[torch.Tensor], torch.Tensor],
-  run_id_offset,
+  trial_id_offset,
   runs=10,
   **kwargs
 ) -> tuple[torch.Tensor, torch.Tensor]:
@@ -36,7 +36,7 @@ def mobo_loop(
     x_bound: Domain of x.
     ref_point: y reference point for hypervolume computation
     objective: Objective function for sampling y given x
-    run_id_offset: ID offset applied to each run
+    trial_id_offset: ID offset applied to each run
     y_transform: Domain transformation function for y
     runs: Number of optimisation sampling runs
 
@@ -45,11 +45,12 @@ def mobo_loop(
   """
   x_dim = train_x.shape[-1]
   y_dim = train_y.shape[-1]
-  run_id = run_id_offset
+  trial_id = trial_id_offset
 
   ref_point_transformed = y_transform(ref_point.unsqueeze(0)).squeeze(0)
 
   for _ in tqdm(range(runs)):
+    # Fit model on transformed y
     train_y_transformed = y_transform(train_y)
 
     model = SingleTaskGP(
@@ -82,42 +83,42 @@ def mobo_loop(
 
     new_x, new_y = objective(
       param_values=candidates,
-      trial_id_offset=run_id,
+      trial_id_offset=trial_id,
       **kwargs
     )
 
     train_x = torch.cat([train_x, new_x])
     train_y = torch.cat([train_y, new_y])
-    run_id += candidates.shape[0]
+    trial_id += candidates.shape[0]
 
   return train_x, train_y
 
 def visualise_pareto(
-    train_x: torch.Tensor,
-    train_y: torch.Tensor,
+    x: torch.Tensor,
+    y: torch.Tensor,
     ref_point: torch.Tensor,
     y_transform: Callable[[torch.Tensor], torch.Tensor],
-    f1: str,
-    f2: str
+    ylabel1: str,
+    ylabel2: str
 ):
-  pareto_mask = is_non_dominated(y_transform(train_y))
+  pareto_mask = is_non_dominated(y_transform(y))
 
-  pareto_x = train_x[pareto_mask]
-  pareto_y = train_y[pareto_mask]
-  dominated_x = train_x[~pareto_mask]
-  dominated_y = train_y[~pareto_mask]
+  pareto_x = x[pareto_mask]
+  pareto_y = y[pareto_mask]
+  dominated_x = x[~pareto_mask]
+  dominated_y = y[~pareto_mask]
 
   # Sort Pareto points by first objective to plot an ordered frontier
   sorted_indices = torch.argsort(pareto_y[:, 0])
   pareto_x_sorted = pareto_x[sorted_indices]
   pareto_y_sorted = pareto_y[sorted_indices]
 
-  print(f"Total Evaluations: {len(train_x)}")
+  print(f"Total Evaluations: {len(x)}")
   print(f"Found {len(pareto_y_sorted)} Pareto-optimal points:")
   for i in range(len(pareto_y_sorted)):
     print(
       f"x = {pareto_x_sorted[i, 0].item():.4f} -->"
-      f"{f1} = {pareto_y_sorted[i, 0].item():.3f}, {f2} = {pareto_y_sorted[i, 1].item():.3f}"
+      f"{ylabel1} = {pareto_y_sorted[i, 0].item():.3f}, {ylabel2} = {pareto_y_sorted[i, 1].item():.3f}"
     )
 
   # Visualizing trade-off & parameter Space
@@ -164,10 +165,12 @@ def visualise_pareto(
   )
 
   ax.set_title("Pareto Frontier over Objective Space", fontweight="bold")
-  ax.set_xlabel(f"Objective 1 {f1} [Maximise]", fontsize=11)
-  ax.set_ylabel(f"Objective 2 {f2} [Maximise]", fontsize=11)
+  ax.set_xlabel(f"Objective 1 {ylabel1} [Maximise]", fontsize=11)
+  ax.set_ylabel(f"Objective 2 {ylabel2} [Maximise]", fontsize=11)
   ax.grid(True, linestyle=":", alpha=0.6)
   ax.legend()
+
+  # TODO: Plot input space
 
   plt.tight_layout()
   plt.show()

@@ -16,7 +16,7 @@ class AWSClient:
     total_uptime = self.get_ec2_total_uptime(asg_id, start, end)
     hourly_rate = self.get_ec2_hourly_rate(instance)
 
-    return hourly_rate * (total_uptime / 3600)
+    return round(hourly_rate * (total_uptime / 3600), 4)
 
   def get_latest_asg_instance_count(self, asg_id: str, timeframe=60) -> int:
     """
