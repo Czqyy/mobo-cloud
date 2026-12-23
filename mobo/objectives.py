@@ -20,7 +20,7 @@ def objective(
 ) -> tuple[torch.Tensor, torch.Tensor]:
   """
   Runs sampling trials to compute objectives.
-  Objectives computer are (p99 latency, total cost).
+  Objectives computed are (p99 latency, total cost).
 
   Args:
     param_values: Parameters (Terraform) for each trial.

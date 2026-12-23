@@ -6,12 +6,14 @@ from botorch.acquisition.multi_objective.logei import qLogExpectedHypervolumeImp
 from botorch.optim import optimize_acqf
 from botorch.utils.multi_objective.box_decompositions.non_dominated import FastNondominatedPartitioning
 from botorch.utils.multi_objective.pareto import is_non_dominated
+from botorch.utils.multi_objective.hypervolume import Hypervolume
 from gpytorch.mlls import ExactMarginalLogLikelihood
 from botorch.fit import fit_gpytorch_mll
 
 from collections.abc import Callable
 from tqdm import tqdm
 from pathlib import Path
+import numpy as np
 import pandas as pd
 
 import matplotlib.pyplot as plt
@@ -174,6 +176,23 @@ def visualise_pareto(
 
   plt.tight_layout()
   plt.show()
+
+def visualise_hypervolume_growth(
+  y: torch.Tensor,
+  ref_point: torch.Tensor  
+):
+  hv = Hypervolume(ref_point)
+  hv_series = np.empty(y.shape[0])
+
+  for i in range(y.shape[0]):
+    pareto_mask = is_non_dominated(y[:i+1, :])
+    pareto_y = y[pareto_mask]
+    hv_series[i] = hv.compute(pareto_y)
+  
+  _, ax = plt.subplots(1, 1, figsize=(6, 4))
+  ax.plot(hv_series)
+  ax.set_ylabel("Hypervolume")
+  ax.set_title("Hypervolume Growth")
 
 def save_samples(train_x: torch.Tensor, train_y: torch.Tensor, x_cols: list, y_cols: list, out_dir: Path):
   """
