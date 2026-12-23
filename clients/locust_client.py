@@ -11,23 +11,35 @@ from locust.web import get_html_report
 from simulator.locustfile import RequestSimulator, StageLoadShape
 
 class LocustClient:
-  def __init__(self, endpoint: str, log_path=None):
+  def __init__(self, endpoint: str, req_timeout: float, log_path=None):
+    """
+    Constructs client for Locust load tests.
+
+    Params:
+      endpoint: URL to send request to.
+      req_timeout: Maximum request timeout in seconds.
+      log_path: Path for Locust logs.
+    """
     self.endpoint = endpoint
-    setup_logging("INFO", str(log_path) if log_path else None)
+    self.req_timeout = req_timeout
+    setup_logging("DEBUG", str(log_path) if log_path else None)
 
   def run_load_benchmark(self, results_dir: Path, run_params={}):
     """
     Runs a load test benchmark and returns statistics from the test.
-    Load test results are saved in `results_dir`.
 
-    `run_params` can be passed in to save as a params.json file
-    containing parameters to associate with specific load test.
+    Params:
+      results_dir: Path to save load test results.
+      run_params: Optional parameters to save as additional params.json file to associate with specific load test.
+    Returns:
+      Dictionary containing "p99" and "failures" statistics.
     """
     params_file = results_dir / "params.json"
     with params_file.open("w") as f:
       json.dump(run_params, f, indent=2)
 
     RequestSimulator.host = self.endpoint
+    RequestSimulator.network_timeout = self.req_timeout
     env = Environment(
       user_classes=[RequestSimulator],
       shape_class=StageLoadShape()

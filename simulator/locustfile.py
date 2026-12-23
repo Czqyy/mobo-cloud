@@ -1,4 +1,3 @@
-import os
 from locust import FastHttpUser, LoadTestShape, task, poisson
 from dotenv import load_dotenv
 from pathlib import Path
@@ -9,16 +8,12 @@ load_dotenv()
 
 random.seed(42)
 
-ENDPOINT = f"http://{os.getenv('BASE_IP')}"
-
 corpus_path = Path(__file__).parent / "corpus.jsonl"
 with corpus_path.open("r", encoding="utf-8") as f:
    PAYLOADS = [json.loads(line) for line in f if line.strip()]
 
 class RequestSimulator(FastHttpUser):
-  host = ENDPOINT
   wait_time = poisson(2)
-  network_timeout = 5.0
 
   @task
   def send_inference(self):

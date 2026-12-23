@@ -60,15 +60,15 @@ terraform apply -var='asg_min_size=0' -var='asg_max_size=0'
 terraform destroy -auto-approve
 ```
 
-## Locust Simulation
+## Running Locust simulation directly
 ```bash
 cd ./simulator
 
 # Basic run in CLI
-locust --headless
+locust -H <base-url> --headless
 
 # Run with results logging
-locust --headless --csv=results/run --csv-full-history --html=results/report.html --loglevel INFO
+locust -H <base-url> --headless --csv=results/run --csv-full-history --html=results/report.html --loglevel INFO
 ```
 
 ## Optimisation Loop

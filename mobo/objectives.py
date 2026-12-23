@@ -48,7 +48,7 @@ def objective(
 
   for i in range(rounded_params.shape[0]):
     trial_id = trial_id_offset + i
-    tqdm.write(f"Beginning trial_{trial_id:.03d}.")
+    tqdm.write(f"Beginning trial_{trial_id:03d}.")
     trial_dir = trials_dir / f"trial_{trial_id:03d}"
     trial_dir.mkdir()
 
@@ -71,7 +71,7 @@ def objective(
 
     start = datetime.now()
     tqdm.write(f"Load test starting at {start.strftime("%H:%M:%S")}")
-    loadtest_res = locust_client.run_load_benchmark(trial_dir, params)
+    loadtest_res = locust_client.run_load_benchmark( trial_dir, params)
 
     while aws_client.get_latest_asg_instance_count(asg_id) > min_size:
       tqdm.write(f"Waiting for instance count to scale down to {min_size} before ending trial...")

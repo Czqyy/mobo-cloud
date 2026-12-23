@@ -15,7 +15,8 @@ torch.manual_seed(42)
 
 # Experiment configurations
 PARAM_NAMES = ["target_cpu"]
-LATENCY_BOUND = (0.0, 5000.0)
+REQUEST_TIMEOUT = 5.0
+LATENCY_BOUND = (0.0, REQUEST_TIMEOUT * 1000)
 N_INIT = 3
 RUNS = 10
 X_BOUND = torch.tensor([[10], [90]], **tkwargs)
@@ -29,6 +30,9 @@ def run_experiment():
    start = datetime.now()
    print(f"\n--- Starting MOBO Experiment ---\n")
 
+   exp_dir = Path(__file__).parent / "results" / f"exp_{start.strftime("%Y-%m-%d_%H-%M")}"
+   exp_dir.mkdir(parents=True)
+
    # Clients setup
    tf_client = TfClient()
    tf_client.apply()
@@ -37,11 +41,8 @@ def run_experiment():
    alb_dns = tf_outputs["alb_dns_name"]
    region = tf_outputs["region"]
 
-   exp_dir = Path(__file__).parent / "results" / f"exp_{start.strftime("%Y-%m-%d_%H-%M")}"
-   exp_dir.mkdir(parents=True)
-
    log_path = exp_dir / "locust.log"
-   locust_client = LocustClient(f"http://{alb_dns}", log_path)
+   locust_client = LocustClient(f"http://{alb_dns}", REQUEST_TIMEOUT, log_path)
    aws_client = AWSClient(region)
 
    exp_configs = {
