@@ -5,18 +5,16 @@ from botorch.models.transforms.outcome import Standardize
 from botorch.acquisition.multi_objective.logei import qLogExpectedHypervolumeImprovement
 from botorch.optim import optimize_acqf
 from botorch.utils.multi_objective.box_decompositions.non_dominated import FastNondominatedPartitioning
-from botorch.utils.multi_objective.pareto import is_non_dominated
-from botorch.utils.multi_objective.hypervolume import Hypervolume
+from botorch.utils.sampling import draw_sobol_samples
 from gpytorch.mlls import ExactMarginalLogLikelihood
 from botorch.fit import fit_gpytorch_mll
 
 from collections.abc import Callable
 from tqdm import tqdm
+from tqdm.contrib.logging import logging_redirect_tqdm
 from pathlib import Path
 import numpy as np
 import pandas as pd
-
-import matplotlib.pyplot as plt
 
 def mobo_loop(
   train_x: torch.Tensor,
@@ -51,49 +49,53 @@ def mobo_loop(
 
   ref_point_transformed = y_transform(ref_point.unsqueeze(0)).squeeze(0)
 
-  for _ in tqdm(range(runs)):
-    # Fit model on transformed y
-    train_y_transformed = y_transform(train_y)
+  with logging_redirect_tqdm():
+    for _ in tqdm(range(runs)):
+      # Fit model on transformed y
+      train_y_transformed = y_transform(train_y)
 
-    model = SingleTaskGP(
-      train_x,
-      train_y_transformed,
-      input_transform=Normalize(d=x_dim, bounds=x_bound),
-      outcome_transform=Standardize(m=y_dim)
-    )
-    mll = ExactMarginalLogLikelihood(model.likelihood, model)
-    fit_gpytorch_mll(mll)
+      model = SingleTaskGP(
+        train_x,
+        train_y_transformed,
+        input_transform=Normalize(d=x_dim, bounds=x_bound),
+        outcome_transform=Standardize(m=y_dim)
+      )
+      mll = ExactMarginalLogLikelihood(model.likelihood, model)
+      fit_gpytorch_mll(mll)
 
-    partitioning = FastNondominatedPartitioning(
-      ref_point=ref_point_transformed,
-      Y=train_y_transformed
-    )
+      partitioning = FastNondominatedPartitioning(
+        ref_point=ref_point_transformed,
+        Y=train_y_transformed
+      )
 
-    acq_func = qLogExpectedHypervolumeImprovement(
-      model=model,
-      ref_point=ref_point_transformed,
-      partitioning=partitioning
-    )
+      acq_func = qLogExpectedHypervolumeImprovement(
+        model=model,
+        ref_point=ref_point_transformed,
+        partitioning=partitioning
+      )
 
-    candidates, _ = optimize_acqf(
-      acq_function=acq_func,
-      bounds=x_bound,
-      q=1,
-      num_restarts=5,
-      raw_samples=100
-    )
+      candidates, _ = optimize_acqf(
+        acq_function=acq_func,
+        bounds=x_bound,
+        q=1,
+        num_restarts=5,
+        raw_samples=100
+      )
 
-    new_x, new_y = objective(
-      param_values=candidates,
-      trial_id_offset=trial_id,
-      **kwargs
-    )
+      new_x, new_y = objective(
+        param_values=candidates,
+        trial_id_offset=trial_id,
+        **kwargs
+      )
 
-    train_x = torch.cat([train_x, new_x])
-    train_y = torch.cat([train_y, new_y])
-    trial_id += candidates.shape[0]
+      train_x = torch.cat([train_x, new_x])
+      train_y = torch.cat([train_y, new_y])
+      trial_id += candidates.shape[0]
 
   return train_x, train_y
+
+def draw_initial_samples(x_bound: torch.Tensor, n: int):
+  return draw_sobol_samples(x_bound, n, 1).unsqueeze(1)
 
 def save_samples(train_x: torch.Tensor, train_y: torch.Tensor, x_cols: list, y_cols: list, out_dir: Path):
   """

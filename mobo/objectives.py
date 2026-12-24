@@ -3,6 +3,7 @@ import time
 import torch
 from pathlib import Path
 from tqdm import tqdm
+import logging
 
 from clients.locust_client import LocustClient
 from clients.aws_client import AWSClient
@@ -48,7 +49,7 @@ def objective(
 
   for i in range(rounded_params.shape[0]):
     trial_id = trial_id_offset + i
-    tqdm.write(f"Beginning trial_{trial_id:03d}.")
+    logging.info(f"Beginning trial_{trial_id:03d}.")
     trial_dir = trials_dir / f"trial_{trial_id:03d}"
     trial_dir.mkdir()
 
@@ -57,24 +58,24 @@ def objective(
       param_names[j]: val.item()
       for j, val in enumerate(rounded_params[i,:])
     }
-    tqdm.write(f"Running Terraform apply with params: {params}")
+    logging.info(f"Running Terraform apply with params: {params}")
     tf_outputs = tf_client.apply(params)
-    tqdm.write(f"Terraform apply complete.")
+    logging.info(f"Terraform apply complete.")
 
     asg_id = tf_outputs["asg_name"]
     instance = tf_outputs["instance"]
     min_size = tf_outputs["asg_min_size"] # Base number of instances for test to start and end at
 
     while aws_client.get_latest_asg_instance_count(asg_id) > min_size:
-        tqdm.write(f"Waiting for instance count to scale down to {min_size} before starting trial...")
+        logging.info(f"Waiting for instance count to scale down to {min_size} before starting trial...")
         time.sleep(60)
 
     start = datetime.now()
-    tqdm.write(f"Load test starting at {start.strftime("%H:%M:%S")}")
+    logging.info(f"Load test started at {start.strftime("%H:%M:%S")}")
     loadtest_res = locust_client.run_load_benchmark(trial_dir, params)
 
     while aws_client.get_latest_asg_instance_count(asg_id) > min_size:
-      tqdm.write(f"Waiting for instance count to scale down to {min_size} before ending trial...")
+      logging.info(f"Waiting for instance count to scale down to {min_size} before ending trial...")
       time.sleep(60)
 
     end = datetime.now()
@@ -82,7 +83,7 @@ def objective(
     cost = aws_client.compute_asg_cost(asg_id, instance, start, end)
     latency = loadtest_res["p99"]
     time_taken = end - start
-    tqdm.write(
+    logging.info(
 f"""Load test complete at {end.strftime("%H:%M:%S")}, took {round(time_taken.total_seconds())}s
     P99 latency: {latency}
     Total cost: {cost}
