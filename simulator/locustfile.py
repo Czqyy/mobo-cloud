@@ -13,7 +13,7 @@ with corpus_path.open("r", encoding="utf-8") as f:
    PAYLOADS = [json.loads(line) for line in f if line.strip()]
 
 class RequestSimulator(FastHttpUser):
-  wait_time = poisson(2)
+  wait_time = poisson(3)
 
   @task
   def send_inference(self):
@@ -24,7 +24,7 @@ class StageLoadShape(LoadTestShape):
   stages = [
      {"duration": 30, "users": 10, "spawn_rate": 2},
      {"duration": 120, "users": 20, "spawn_rate": 2},
-     {"duration": 500, "users": 30, "spawn_rate": 2},
+     {"duration": 500, "users": 40, "spawn_rate": 5},
      {"duration": 720, "users": 5, "spawn_rate": 5}
   ]
 
