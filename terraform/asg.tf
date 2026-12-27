@@ -58,8 +58,20 @@ resource "aws_autoscaling_policy" "cpu_scale_out" {
   estimated_instance_warmup = var.instance_warmup
 
   step_adjustment {
-    metric_interval_lower_bound = 0
     scaling_adjustment          = 1
+    metric_interval_lower_bound = 0
+    metric_interval_upper_bound = 10
+  }
+
+  step_adjustment {
+    scaling_adjustment          = 2
+    metric_interval_lower_bound = 10
+    metric_interval_upper_bound = 20
+  }
+
+  step_adjustment {
+    scaling_adjustment          = 3
+    metric_interval_lower_bound = 20
   }
 }
 
@@ -72,8 +84,20 @@ resource "aws_autoscaling_policy" "cpu_scale_in" {
   estimated_instance_warmup = var.instance_warmup
 
   step_adjustment {
-    metric_interval_upper_bound = 0
     scaling_adjustment          = -1
+    metric_interval_upper_bound = 0
+    metric_interval_lower_bound = -10
+  }
+
+  step_adjustment {
+    scaling_adjustment          = -2
+    metric_interval_upper_bound = -10
+    metric_interval_lower_bound = -20
+  }
+
+  step_adjustment {
+    scaling_adjustment          = -3
+    metric_interval_upper_bound = -20
   }
 }
 
