@@ -11,7 +11,7 @@ from locust.web import get_html_report
 from simulator.locustfile import RequestSimulator, StageLoadShape
 
 class LocustClient:
-  def __init__(self, endpoint: str, req_timeout: float, log_path=None):
+  def __init__(self, endpoint: str, req_timeout: float):
     """
     Constructs client for Locust load tests.
 
@@ -22,7 +22,6 @@ class LocustClient:
     """
     self.endpoint = endpoint
     self.req_timeout = req_timeout
-    setup_logging("DEBUG", str(log_path) if log_path else None)
 
   def run_load_benchmark(self, results_dir: Path, run_params={}):
     """

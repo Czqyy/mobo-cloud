@@ -36,7 +36,7 @@ def setup_logging(log_path: Path):
   """
   logging.basicConfig(
     level=logging.INFO,
-    format="%(message)s",
+    format="[%(asctime)s] %(levelname)s/%(name)s: %(message)s",
     handlers=[
       logging.FileHandler(log_path),
       logging.StreamHandler(sys.stdout)
@@ -51,9 +51,10 @@ def run_experiment():
 
   run_log_path = exp_dir / "run.log"
   setup_logging(run_log_path)
+  logging.info(f"Starting MOBO Experiment.")
 
-  logging.info(f"\n--- Starting MOBO Experiment ---\n")
   # Clients setup
+  logging.info(f"Running initial Terraform apply...")
   tf_client = TfClient()
   tf_client.apply()
   tf_outputs = tf_client.get_outputs()
@@ -62,8 +63,7 @@ def run_experiment():
   region = tf_outputs["region"]
   asg_id = tf_outputs["asg_name"]
 
-  log_path = exp_dir / "locust.log"
-  locust_client = LocustClient(f"http://{alb_dns}", REQUEST_TIMEOUT, log_path)
+  locust_client = LocustClient(f"http://{alb_dns}", REQUEST_TIMEOUT)
   aws_client = AWSClient(region)
 
   exp_configs = {
@@ -73,8 +73,7 @@ def run_experiment():
     "latency_bound": LATENCY_BOUND,
     "initial_samples": N_INIT,
     "mobo_samples": RUNS,
-    "asg_id": asg_id,
-    "log_path": str(log_path)
+    "asg_id": asg_id
   }
   exp_config_path = exp_dir / "config.json"
   with exp_config_path.open("w") as f:
@@ -118,11 +117,7 @@ def run_experiment():
   hours, rem = divmod(total_seconds, 3600)
   minutes, seconds = divmod(rem, 60)
 
-  logging.info(
-f"""
-\n--- MOBO Experiment Complete ---\n
-Total time taken: {hours}h{minutes}min{seconds}s 
-""")
+  logging.info(f"MOBO Experiment Complete. Total time taken: {hours}h{minutes}min{seconds}s")
 
   # Save results
   samples_path = save_samples(

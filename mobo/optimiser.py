@@ -95,7 +95,7 @@ def mobo_loop(
   return train_x, train_y
 
 def draw_initial_samples(x_bound: torch.Tensor, n: int):
-  return draw_sobol_samples(x_bound, n, 1).unsqueeze(1)
+  return draw_sobol_samples(x_bound, n, 1).squeeze(1)
 
 def save_samples(train_x: torch.Tensor, train_y: torch.Tensor, x_cols: list, y_cols: list, out_dir: Path):
   """

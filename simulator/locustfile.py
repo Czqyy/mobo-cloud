@@ -23,8 +23,8 @@ class RequestSimulator(FastHttpUser):
 class StageLoadShape(LoadTestShape):
   stages = [
      {"duration": 30, "users": 10, "spawn_rate": 2},
-     {"duration": 120, "users": 20, "spawn_rate": 2},
-     {"duration": 500, "users": 40, "spawn_rate": 5},
+     {"duration": 120, "users": 30, "spawn_rate": 2},
+     {"duration": 500, "users": 80, "spawn_rate": 2},
      {"duration": 720, "users": 5, "spawn_rate": 5}
   ]
 
