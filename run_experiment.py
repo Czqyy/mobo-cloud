@@ -39,7 +39,7 @@ def setup_logging(log_path: Path):
     format="[%(asctime)s] %(levelname)s/%(name)s: %(message)s",
     handlers=[
       logging.FileHandler(log_path),
-      logging.StreamHandler(sys.stdout)
+      logging.StreamHandler(sys.stderr)
     ]
   )
 
