@@ -21,11 +21,10 @@ def mobo_loop(
   train_y: torch.Tensor,
   x_bound: torch.Tensor,
   ref_point: torch.Tensor,
-  objective: Callable[[torch.Tensor], torch.Tensor],
+  objective: Callable[..., torch.Tensor],
   y_transform: Callable[[torch.Tensor], torch.Tensor],
-  trial_id_offset,
-  runs=10,
-  **kwargs
+  trial_id_offset: int,
+  runs: int
 ) -> tuple[torch.Tensor, torch.Tensor]:
   """
   Run MOBO loop and return all x and y sampled.
@@ -83,9 +82,8 @@ def mobo_loop(
       )
 
       new_x, new_y = objective(
-        param_values=candidates,
-        trial_id_offset=trial_id,
-        **kwargs
+        x=candidates,
+        trial_id_offset=trial_id
       )
 
       train_x = torch.cat([train_x, new_x])
