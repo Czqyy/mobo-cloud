@@ -25,5 +25,5 @@ output "asg_max_size" {
 
 output "region" {
   description = "AWS service region"
-  value = var.aws_region
+  value       = var.aws_region
 }

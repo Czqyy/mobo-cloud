@@ -18,6 +18,7 @@ resource "aws_lb_target_group" "inference_tg" {
   vpc_id               = aws_vpc.cluster_vpc.id
   target_type          = "instance"
   deregistration_delay = var.deregistration_delay
+  slow_start           = var.instance_slow_start
 
   load_balancing_cross_zone_enabled = "use_load_balancer_configuration"
 

@@ -54,3 +54,9 @@ variable "target_cpu" {
   description = "Target CPU utilisation rate"
   default     = 50
 }
+
+variable "instance_slow_start" {
+  type        = number
+  description = "Amount of time in seconds for new instance to warm up before alb sends full share of requests"
+  default     = 30
+}
