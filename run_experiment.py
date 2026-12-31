@@ -26,7 +26,7 @@ REQUEST_TIMEOUT = 5.0
 LATENCY_BOUND = (0.0, REQUEST_TIMEOUT * 1000)
 
 # Reference point of objective (latency, cost)
-worst_latency = 1000.0
+worst_latency = 3000.0
 worst_cost = 0.5
 REF_POINT = torch.tensor([worst_latency, worst_cost], **tkwargs)
 

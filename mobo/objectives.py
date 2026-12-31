@@ -66,28 +66,25 @@ def objective(
     instance = tf_outputs["instance"]
     min_size = tf_outputs["asg_min_size"] # Base number of instances for test to start and end at
 
+    logging.info(f"Waiting for instance count to scale down to {min_size} before starting trial...")
     while aws_client.get_latest_asg_instance_count(asg_id) > min_size:
-        logging.info(f"Waiting for instance count to scale down to {min_size} before starting trial...")
         time.sleep(60)
 
     start = datetime.now()
     logging.info(f"Load test started at {start.strftime("%H:%M:%S")}")
     loadtest_res = locust_client.run_load_benchmark(trial_dir, params)
 
+    logging.info(f"Waiting for instance count to scale down to {min_size} before ending trial...")
     while aws_client.get_latest_asg_instance_count(asg_id) > min_size:
-      logging.info(f"Waiting for instance count to scale down to {min_size} before ending trial...")
       time.sleep(60)
 
     end = datetime.now()
+    time_taken = end - start
+    logging.info(f"Load test complete at {end.strftime("%H:%M:%S")}, took {round(time_taken.total_seconds())}s.")
 
     cost = aws_client.compute_asg_cost(asg_id, instance, start, end)
     latency = loadtest_res["p99"]
-    time_taken = end - start
-    logging.info(
-f"""Load test complete at {end.strftime("%H:%M:%S")}, took {round(time_taken.total_seconds())}s
-    P99 latency: {latency}
-    Total cost: {cost}
-""")
+    logging.info(f"Trial metrics: p99={latency}, cost={cost}")
 
     y = torch.Tensor([[latency, cost]])
     ys = torch.cat([ys, y])
