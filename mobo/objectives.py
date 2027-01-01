@@ -38,7 +38,7 @@ def eval_objective(
     The y Tensor contains the objective metrics with shape (ydim,)
   """
   if (x.ndim != 1): 
-     raise ValueError("Argument x must have shape (d,) for single trial run.")
+    raise ValueError("Argument x must have shape (d,) for single trial run.")
 
   logging.info(f"Beginning trial_{trial_id:03d}.")
   
@@ -61,7 +61,11 @@ def eval_objective(
 
   logging.info(f"Waiting for instance count to scale down to {min_size} before starting trial...")
   while aws_client.get_latest_asg_instance_count(asg_id) > min_size:
-      time.sleep(60)
+    time.sleep(60)
+
+  logging.info(f"Conducing health checks on endpoint before starting trial...")
+  while not locust_client.is_healthy():
+    time.sleep(30)
 
   start = datetime.now()
   logging.info(f"Load test started at {start.strftime("%H:%M:%S")}")
@@ -79,7 +83,7 @@ def eval_objective(
   latency = loadtest_res["p99"]
   logging.info(f"Trial metrics: p99={latency}, cost={cost}")
 
-  y = torch.Tensor([latency, cost], **tkwargs)
+  y = torch.tensor([latency, cost], **tkwargs)
   return rounded_x, y
 
 def eval_objective_multiple(

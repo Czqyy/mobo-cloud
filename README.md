@@ -76,5 +76,5 @@ locust -H <base-url> --headless --csv=results/run --csv-full-history --html=resu
 cd ./
 
 # Run with caffeinate (Mac) to prevent System from sleeping while trials runs
-caffeinate -i -s python run_experiment.py
+caffeinate -i -s python experiment_runner.py
 ```

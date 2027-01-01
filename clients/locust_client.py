@@ -1,11 +1,12 @@
-from datetime import datetime
 from pathlib import Path
 import json
+from urllib.request import urlopen
+from urllib.error import URLError
 
 import gevent
 from locust.env import Environment
+import locust.stats
 from locust.stats import StatsCSVFileWriter, stats_history
-from locust.log import setup_logging
 from locust.web import get_html_report
 
 from simulator.locustfile import RequestSimulator, StageLoadShape
@@ -18,10 +19,28 @@ class LocustClient:
     Params:
       endpoint: URL to send request to.
       req_timeout: Maximum request timeout in seconds.
-      log_path: Path for Locust logs.
     """
-    self.endpoint = endpoint
-    self.req_timeout = req_timeout
+    RequestSimulator.host = endpoint
+    RequestSimulator.network_timeout = req_timeout
+
+    # Default latency precision is 10ms, increase to 1ms
+    locust.stats.bucket_response_time = lambda t: round(t)
+
+  def is_healthy(self):
+    """
+    Sends a health check request to the endpoint.
+
+    Returns:
+      True if endpoint returns status 200.
+    """
+    try:
+      with urlopen(
+        f"{RequestSimulator.host}/health",
+        timeout=RequestSimulator.network_timeout
+      ) as response:
+        return response.status == 200
+    except (URLError, TimeoutError):
+      return False
 
   def run_load_benchmark(self, results_dir: Path, run_params={}):
     """
@@ -37,8 +56,6 @@ class LocustClient:
     with params_file.open("w") as f:
       json.dump(run_params, f, indent=2)
 
-    RequestSimulator.host = self.endpoint
-    RequestSimulator.network_timeout = self.req_timeout
     env = Environment(
       user_classes=[RequestSimulator],
       shape_class=StageLoadShape()
