@@ -1,12 +1,16 @@
+from __future__ import annotations
+
 from datetime import datetime
 import time
 import torch
 from pathlib import Path
 import logging
+from typing import TYPE_CHECKING
 
-from clients.locust_client import LocustClient
-from clients.aws_client import AWSClient
-from clients.terraform_client import TfClient
+if TYPE_CHECKING:
+  from clients.locust_client import LocustClient
+  from clients.aws_client import AWSClient
+  from clients.terraform_client import TfClient
 
 def eval_objective(
       x: torch.Tensor,
