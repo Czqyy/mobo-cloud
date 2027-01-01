@@ -27,7 +27,7 @@ def eval_objective(
   Objectives computed are (p99 latency, total cost).
 
   Args:
-    x: Terraform parameters for single trial, must be of dimension (xdim,).
+    x: A `xdim` shape tensor containing Terraform parameters for a single trial.
     x_names: Parameter names corresponding to `x`.
     tf_client: Terraform client.
     aws_client: AWS client.
@@ -37,9 +37,9 @@ def eval_objective(
     tkwargs: Tensor configurations.
 
   Returns:
-    A pair of x and y Tensors for a sampled trial.
-    The x Tensor is `x` after rounding with shape (xdim,)
-    The y Tensor contains the objective metrics with shape (ydim,)
+    A pair of x and y tensors for a sampled trial.
+    x is argument x after rounding.
+    y is a tensor with shape `ydim` containing the objective metrics.
   """
   if (x.ndim != 1): 
     raise ValueError("Argument x must have shape (d,) for single trial run.")
@@ -104,7 +104,7 @@ def eval_objective_multiple(
   Runs multiple sampling trials to compute objectives for each trial.
 
   Args:
-    x: Terraform parameters for single trial, must be of dimension (n, xdim).
+    x: A `n x xdim` shape tensor containing Terraform parameters for multiple trials.
     x_names: Parameter names corresponding to `x`.
     tf_client: Terraform client.
     aws_client: AWS client.
@@ -114,9 +114,9 @@ def eval_objective_multiple(
     tkwargs: Tensor configurations.
 
   Returns:
-    A pair of x and y Tensors for a sampled trial.
-    The x Tensor is `x` after rounding with shape (n, xdim)
-    The y Tensor contains the objective metrics with shape (n, ydim)
+    A pair of x and y tensors for the sampled trials.
+    x is argument x after rounding.
+    y is a `n x ydim` shape tensor containing the objective metrics.
   """
   if (x.ndim != 2): 
      raise ValueError("Argument x must have shape (n, d) for multiple trial run.")
@@ -145,8 +145,7 @@ def eval_objective_multiple(
 
 def objective_transform(y: torch.Tensor, latency_bound: tuple[float, float], eps=1e-6):
   """
-  Applies respective objective transforms to `y` of shape (n, d)
-  where n is the number of samples and d is the number of objectives.
+  Applies respective objective transforms to `y` of shape `n x ydim`.
   """
   low, high = latency_bound
   if high <= low:
